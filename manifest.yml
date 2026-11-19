@@ -1,0 +1,248 @@
+modules:
+  jira:globalPage:
+    - key: pullcord-page
+      resource: ui
+      resolver:
+        function: resolver
+      title: Pullcord
+      layout: basic
+  global:fullPage:
+    - key: pullcord-full
+      resource: ui
+      resolver:
+        function: resolver
+      title: Pullcord board
+      routePrefix: pullcord
+  jira:issueContext:
+    - key: pullcord-context
+      resource: ui
+      resolver:
+        function: resolver
+      title: Pullcord
+      label: Pullcord line stop
+  jira:dashboardGadget:
+    - key: pullcord-gadget
+      title: Pullcord line status
+      description: Live andon status of your production lines - open stops, who is on
+        them, minutes lost this shift.
+      thumbnail: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: ui
+      resolver:
+        function: resolver
+  consumer:
+    - key: pullcord-escalation-consumer
+      queue: pullcord-escalation
+      function: escalation-consumer
+  scheduledTrigger:
+    - key: pullcord-sweep
+      function: sweep
+      interval: fiveMinute
+  webtrigger:
+    - key: pullcord-dev-probe
+      function: dev-probe
+      response:
+        type: dynamic
+  sql:
+    - key: main
+      engine: mysql
+  jira:entityProperty:
+    - key: pullcord-alarm-property
+      entityType: issue
+      propertyKey: pullcord
+      values:
+        - path: state
+          type: string
+          searchAlias: pullcordState
+        - path: stationId
+          type: string
+          searchAlias: pullcordStation
+        - path: lineId
+          type: string
+          searchAlias: pullcordLine
+        - path: causeId
+          type: string
+          searchAlias: pullcordCause
+        - path: level
+          type: number
+          searchAlias: pullcordLevel
+        - path: minutes
+          type: number
+          searchAlias: pullcordMinutes
+        - path: openedAt
+          type: date
+          searchAlias: pullcordOpened
+  rovo:agent:
+    - key: pullcord-line-coach
+      name: Line Coach
+      description: Answers questions about line stops raised with Pullcord (open
+        alarms, downtime by cause and shift, station history) and finds the
+        procedure for a stop.
+      prompt: resource:agent-prompt;prompt.txt
+      conversationStarters:
+        - Which stations are stopped right now?
+        - What cost us the most minutes this week?
+        - What happened at Press 2 lately?
+        - What do I do for a machine fault?
+        - What is the likely cause of the stop at Press 2?
+      actions:
+        - get-open-alarms
+        - get-line-stops
+        - get-station-history
+        - find-procedure
+        - suggest-next-step
+        - take-stop
+  action:
+    - key: get-open-alarms
+      name: Get open alarms
+      function: action-open-alarms
+      actionVerb: GET
+      description: |
+        Lists the Pullcord alarms (line stops) that are active now: station, cause, whether someone is on it, escalation level, minutes stopped and the Jira work item.
+      inputs:
+        lineId:
+          title: Line
+          type: string
+          required: false
+          description: Production line id, e.g. L1. Leave empty for all lines.
+    - key: get-line-stops
+      name: Get line stops
+      function: action-line-stops
+      actionVerb: GET
+      description: |
+        Downtime statistics from Pullcord for the last N days: stops and minutes lost per cause (Pareto, largest first) and per shift (A, B, C).
+      inputs:
+        lineId:
+          title: Line
+          type: string
+          required: false
+          description: Production line id, e.g. L1. Leave empty for all lines.
+        days:
+          title: Days
+          type: integer
+          required: false
+          description: How many days back, 1 to 90. Default 7.
+    - key: get-station-history
+      name: Get station history
+      function: action-station-history
+      actionVerb: GET
+      description: |
+        The current state and the last 10 stops of one Pullcord station, by station id (e.g. L1-S3) or station name (e.g. Press 2).
+      inputs:
+        stationId:
+          title: Station
+          type: string
+          required: true
+          description: Station id like L1-S3, or the station name like Press 2.
+    - key: find-procedure
+      name: Find procedure
+      function: action-find-procedure
+      actionVerb: GET
+      description: |
+        Returns the standard procedure for a line stop cause (e.g. Material missing, Machine fault) and the link to its Confluence page.
+      inputs:
+        cause:
+          title: Cause
+          type: string
+          required: true
+          description: The stop cause, e.g. Machine fault or Material missing.
+    - key: suggest-next-step
+      name: Suggest next step
+      function: action-suggest
+      actionVerb: GET
+      description: |
+        For a stop in progress: probable cause, first step, usual duration and answer time, from the last 30 days of stops on that line. Give a station (id or name) or the work item key; empty if only one stop is in progress.
+      inputs:
+        stationId:
+          title: Station
+          type: string
+          required: false
+          description: Station id like L1-S3, or the station name like Press 2.
+        workItem:
+          title: Work item
+          type: string
+          required: false
+          description: The Jira work item key of the stop, e.g. OPS-12.
+    - key: take-stop
+      name: Take a stop
+      function: action-take-stop
+      actionVerb: UPDATE
+      description: |
+        Marks a stop in progress as taken by the person asking ("I'm on it"): board amber, tablet shows who is coming, comment on the work item. Needs edit rights on the work item. Give a station or work item key; empty if only one stop.
+      inputs:
+        stationId:
+          title: Station
+          type: string
+          required: false
+          description: Station id like L1-S3, or the station name like Press 2.
+        workItem:
+          title: Work item
+          type: string
+          required: false
+          description: The Jira work item key of the stop, e.g. OPS-12.
+  rovo:mcp:
+    - key: pullcord-mcp
+      name: Pullcord
+      tools:
+        - get-open-alarms
+        - get-line-stops
+        - get-station-history
+        - find-procedure
+        - suggest-next-step
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: escalation-consumer
+      handler: index.escalationConsumer
+    - key: action-open-alarms
+      handler: index.actionOpenAlarms
+    - key: action-line-stops
+      handler: index.actionLineStops
+    - key: action-station-history
+      handler: index.actionStationHistory
+    - key: action-find-procedure
+      handler: index.actionFindProcedure
+    - key: action-suggest
+      handler: index.actionSuggestNextStep
+    - key: action-take-stop
+      handler: index.actionTakeStop
+    - key: sweep
+      handler: index.sweep
+    - key: dev-probe
+      handler: index.devProbe
+resources:
+  - key: ui
+    path: resources/ui/build
+  - key: agent-prompt
+    path: resources/agent
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:space:confluence
+    - read:page:confluence
+    - write:page:confluence
+    - read:servicedesk-request
+    - read:cmdb-schema:jira
+    - write:cmdb-schema:jira
+    - read:cmdb-type:jira
+    - write:cmdb-type:jira
+    - read:cmdb-attribute:jira
+    - write:cmdb-attribute:jira
+    - read:cmdb-object:jira
+    - write:cmdb-object:jira
+    - delete:cmdb-object:jira
+    - read:cmdb-icon:jira
+    - read:cmdb-config:jira
+app:
+  id: ari:cloud:ecosystem::app/535ceadd-fe5b-46d0-bd52-eec2311f8eea
+  runtime:
+    name: nodejs22.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false

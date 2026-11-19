@@ -1,0 +1,30 @@
+{
+  "name": "pullcord",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pullcord - andon cord for the shop floor on Jira (Atlassian Forge)",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build-ui.cjs",
+    "test": "vitest run",
+    "lint": "forge lint",
+    "lint:offline": "node scripts/lint-offline.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.0",
+    "@forge/bridge": "^7.3.0",
+    "@forge/events": "^3.0.10",
+    "@forge/kvs": "^2.1.2",
+    "@forge/realtime": "^1.0.3",
+    "@forge/resolver": "^2.0.2",
+    "@forge/sql": "^4.0.10"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "vitest": "^3.2.7",
+    "yaml": "^2.9.1"
+  }
+}

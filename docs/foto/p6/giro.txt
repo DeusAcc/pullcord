@@ -1,0 +1,14 @@
+board rt badge: Live
+red on the board 2085 ms after the tap (nopoll=1, Realtime only) FAIL >2s
+timer 1s then 4s (+3s over 3 s) PASS
+alarm a-dec3f381a0564852bc6c work item STOP-18
+escalated on the board 64 s after the tap PASS
+amber on the board 1530 ms after "I'm on it" in Jira PASS
+quick tap on "Problem solved" ignored: PASS
+green on the board 2334 ms after the 1 s hold ended PASS
+lost this shift 71 min while amber -> 71 min after solved PASS
+SQL: {"state":"resolved","level":1,"minutes":1.7,"events":"open>escalate>ack>resolve"}
+property: {"alarmId":"a-dec3f381a0564852bc6c","stationId":"L1-S3","lineId":"L1","causeId":"material-missing","state":"resolved","level":1,"openedAt":"2026-11-17T23:41:29.163Z","ackedAt":"2026-11-17T23:43:00.798Z","resolvedAt":"2026-11-17T23:43:12.623Z","minutes":1.7}
+PASS minutes match
+station history includes the stop just closed: PASS
+who to call has no test/integration accounts: PASS

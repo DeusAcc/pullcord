@@ -1,0 +1,11 @@
+node_modules/
+*.state.json
+storageState*.json
+.env
+resources/*/build/
+docs/foto/tmp/
+resources/ui/build-local/
+docs/video/raw/
+docs/video/frames/
+docs/video/voce/
+scripts/video/.venv/
